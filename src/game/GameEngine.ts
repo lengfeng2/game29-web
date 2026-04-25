@@ -423,10 +423,10 @@ export class GameEngine {
           this.player.left, this.player.top, this.player.width, this.player.height,
           enemy.x, enemy.y, enemy.width, enemy.height
         )) {
-          if (enemy.canAttack() && !this.player.isDashing()) {
-            if (this.onPlayerDamage) {
+          if (!this.player.isDashing()) {
+            const damaged = this.player.takeDamage(enemy.attackPower)
+            if (damaged && this.onPlayerDamage) {
               this.onPlayerDamage(enemy.attackPower)
-              this.player.takeDamage(enemy.attackPower)
             }
           }
         }
@@ -437,9 +437,10 @@ export class GameEngine {
           attackHitbox.x, attackHitbox.y, attackHitbox.width, attackHitbox.height
         )) {
           if (!this.player.isDashing()) {
-            if (this.onPlayerDamage) {
-              this.onPlayerDamage(enemy.attackPower)
-              this.player.takeDamage(enemy.attackPower)
+            const heavyDamage = Math.floor(enemy.attackPower * 1.5)
+            const damaged = this.player.takeDamage(heavyDamage)
+            if (damaged && this.onPlayerDamage) {
+              this.onPlayerDamage(heavyDamage)
             }
           }
         }

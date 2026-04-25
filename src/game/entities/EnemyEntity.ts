@@ -40,6 +40,8 @@ export class EnemyEntity extends BaseEntity implements Enemy {
     this.attackRange = this.isBoss ? 120 : 60
     this.detectionRange = this.isBoss ? 300 : 150
     
+    this.graphics.x = this.x
+    this.graphics.y = this.y
     this.render()
   }
 
@@ -146,13 +148,12 @@ export class EnemyEntity extends BaseEntity implements Enemy {
       this.graphics.drawRect(armX, this.height * 0.3, 40, this.height * 0.25)
       this.graphics.endFill()
     }
-
-    this.graphics.x = this.x
-    this.graphics.y = this.y
   }
 
   private updateGraphics(): void {
     this.render()
+    this.graphics.x = this.x
+    this.graphics.y = this.y
   }
 
   setGrounded(value: boolean): void {

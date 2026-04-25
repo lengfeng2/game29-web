@@ -33,6 +33,8 @@ export class Player extends BaseEntity {
       stats,
       abilities
     }
+    this.graphics.x = this.x
+    this.graphics.y = this.y
     this.render()
   }
 
@@ -115,19 +117,18 @@ export class Player extends BaseEntity {
       this.graphics.drawCircle(this.width / 2, this.height / 2, this.width)
       this.graphics.endFill()
     }
+  }
+
+  private updateGraphics(): void {
+    this.render()
+    this.graphics.x = this.x
+    this.graphics.y = this.y
 
     if (this.invincibleTimer > 0 && Math.floor(this.invincibleTimer * 10) % 2 === 0) {
       this.graphics.alpha = 0.5
     } else {
       this.graphics.alpha = 1
     }
-
-    this.graphics.x = this.x
-    this.graphics.y = this.y
-  }
-
-  private updateGraphics(): void {
-    this.render()
   }
 
   move(axis: number): void {
@@ -249,9 +250,10 @@ export class Player extends BaseEntity {
     }
   }
 
-  takeDamage(amount: number): void {
-    if (this.invincibleTimer > 0) return
+  takeDamage(amount: number): boolean {
+    if (this.invincibleTimer > 0) return false
     this.invincibleTimer = 1
+    return true
   }
 
   reset(x: number, y: number): void {
