@@ -91,7 +91,7 @@ export class GameEngine {
 
     this.enemies = level.enemies.map(e => {
       const entity = new EnemyEntity({ ...e })
-      this.camera.addChild(entity.graphics)
+      this.camera.addChild(entity.getContainer())
       return entity
     })
 
@@ -110,11 +110,11 @@ export class GameEngine {
         isBoss: true
       })
       this.enemies.push(boss)
-      this.camera.addChild(boss.graphics)
+      this.camera.addChild(boss.getContainer())
     }
 
     this.player = new Player(100, 450, this.stats, this.abilities)
-    this.camera.addChild(this.player.graphics)
+    this.camera.addChild(this.player.getContainer())
 
     this.updateCamera()
   }

@@ -3,6 +3,14 @@ import { BaseEntity } from '@/game/entities/BaseEntity'
 import { Collision } from '@/game/utils/Collision'
 import type { PlayerState, PlayerStats, PlayerAbilities } from '@/types/game'
 
+interface CachedPlayerState {
+  facing: 'left' | 'right'
+  isTransformed: boolean
+  isAttacking: boolean
+  isInvincible: boolean
+  invincibleFrame: number
+}
+
 export class Player extends BaseEntity {
   private state: PlayerState
   private stats: PlayerStats
@@ -15,6 +23,16 @@ export class Player extends BaseEntity {
   private attackTimer: number = 0
   private attackCooldown: number = 0
   private invincibleTimer: number = 0
+  
+  private cachedState: CachedPlayerState = {
+    facing: 'right',
+    isTransformed: false,
+    isAttacking: false,
+    isInvincible: false,
+    invincibleFrame: 0
+  }
+  
+  private container: PIXI.Container
 
   constructor(x: number, y: number, stats: PlayerStats, abilities: PlayerAbilities) {
     super({ x, y, width: 60, height: 80 })
@@ -33,9 +51,17 @@ export class Player extends BaseEntity {
       stats,
       abilities
     }
-    this.graphics.x = this.x
-    this.graphics.y = this.y
+    
+    this.container = new PIXI.Container()
+    this.container.addChild(this.graphics)
+    this.container.x = this.x
+    this.container.y = this.y
+    
     this.render()
+  }
+
+  getContainer(): PIXI.Container {
+    return this.container
   }
 
   update(deltaTime: number): void {
@@ -120,15 +146,36 @@ export class Player extends BaseEntity {
   }
 
   private updateGraphics(): void {
-    this.render()
-    this.graphics.x = this.x
-    this.graphics.y = this.y
+    const currentInvincibleFrame = Math.floor(this.invincibleTimer * 10)
+    const needsRedraw = 
+      this.cachedState.facing !== this.state.facing ||
+      this.cachedState.isTransformed !== this.isTransformed ||
+      this.cachedState.isAttacking !== this.state.isAttacking
 
-    if (this.invincibleTimer > 0 && Math.floor(this.invincibleTimer * 10) % 2 === 0) {
-      this.graphics.alpha = 0.5
-    } else {
-      this.graphics.alpha = 1
+    if (needsRedraw) {
+      this.render()
+      
+      this.cachedState.facing = this.state.facing
+      this.cachedState.isTransformed = this.isTransformed
+      this.cachedState.isAttacking = this.state.isAttacking
     }
+
+    this.container.x = this.x
+    this.container.y = this.y
+
+    const isCurrentlyInvincible = this.invincibleTimer > 0
+    if (isCurrentlyInvincible) {
+      if (currentInvincibleFrame % 2 === 0) {
+        this.container.alpha = 0.5
+      } else {
+        this.container.alpha = 1
+      }
+    } else if (this.cachedState.isInvincible) {
+      this.container.alpha = 1
+    }
+    
+    this.cachedState.isInvincible = isCurrentlyInvincible
+    this.cachedState.invincibleFrame = currentInvincibleFrame
   }
 
   move(axis: number): void {
@@ -271,6 +318,19 @@ export class Player extends BaseEntity {
     this.attackTimer = 0
     this.attackCooldown = 0
     this.invincibleTimer = 0
+    
+    this.cachedState = {
+      facing: 'right',
+      isTransformed: false,
+      isAttacking: false,
+      isInvincible: false,
+      invincibleFrame: 0
+    }
+    
+    this.container.alpha = 1
+    this.container.x = x
+    this.container.y = y
+    
     this.render()
   }
 }

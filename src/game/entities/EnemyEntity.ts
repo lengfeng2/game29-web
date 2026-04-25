@@ -3,6 +3,12 @@ import { BaseEntity } from '@/game/entities/BaseEntity'
 import { Collision } from '@/game/utils/Collision'
 import type { Enemy } from '@/types/game'
 
+interface CachedEnemyState {
+  direction: number
+  aiState: 'patrol' | 'chase' | 'attack'
+  isShaking: boolean
+}
+
 export class EnemyEntity extends BaseEntity implements Enemy {
   id: string
   type: 'normal' | 'boss'
@@ -24,6 +30,13 @@ export class EnemyEntity extends BaseEntity implements Enemy {
   private originalY: number
   private attackRange: number
   private detectionRange: number
+  
+  private container: PIXI.Container
+  private cachedState: CachedEnemyState = {
+    direction: 1,
+    aiState: 'patrol',
+    isShaking: false
+  }
 
   constructor(options: Omit<Enemy, 'vx' | 'vy'>) {
     super({ x: options.x, y: options.y, width: options.width, height: options.height })
@@ -40,9 +53,16 @@ export class EnemyEntity extends BaseEntity implements Enemy {
     this.attackRange = this.isBoss ? 120 : 60
     this.detectionRange = this.isBoss ? 300 : 150
     
-    this.graphics.x = this.x
-    this.graphics.y = this.y
+    this.container = new PIXI.Container()
+    this.container.addChild(this.graphics)
+    this.container.x = this.x
+    this.container.y = this.y
+    
     this.render()
+  }
+
+  getContainer(): PIXI.Container {
+    return this.container
   }
 
   update(deltaTime: number, playerX?: number, playerY?: number): void {
@@ -151,9 +171,22 @@ export class EnemyEntity extends BaseEntity implements Enemy {
   }
 
   private updateGraphics(): void {
-    this.render()
-    this.graphics.x = this.x
-    this.graphics.y = this.y
+    const isCurrentlyShaking = this.shakeTimer > 0
+    const needsRedraw = 
+      this.cachedState.direction !== this.direction ||
+      this.cachedState.aiState !== this.aiState
+
+    if (needsRedraw) {
+      this.render()
+      
+      this.cachedState.direction = this.direction
+      this.cachedState.aiState = this.aiState
+    }
+
+    this.container.x = this.x
+    this.container.y = this.y
+    
+    this.cachedState.isShaking = isCurrentlyShaking
   }
 
   setGrounded(value: boolean): void {
@@ -175,7 +208,7 @@ export class EnemyEntity extends BaseEntity implements Enemy {
 
     if (this.health <= 0) {
       this.active = false
-      this.graphics.visible = false
+      this.container.visible = false
       return true
     }
 
@@ -218,7 +251,17 @@ export class EnemyEntity extends BaseEntity implements Enemy {
     this.shakeTimer = 0
     this.health = this.maxHealth
     this.active = true
-    this.graphics.visible = true
+    this.container.visible = true
+    
+    this.cachedState = {
+      direction: 1,
+      aiState: 'patrol',
+      isShaking: false
+    }
+    
+    this.container.x = x
+    this.container.y = y
+    
     this.render()
   }
 }
